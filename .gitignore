@@ -1,0 +1,11 @@
+data/
+*.mp3
+*.wav
+*.ogg
+*.oga
+*.m4a
+*.aac
+*.flac
+*.webm
+*.opus
+.DS_Store

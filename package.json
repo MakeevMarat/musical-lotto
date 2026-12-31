@@ -1,0 +1,9 @@
+{
+  "name": "musical-lotto",
+  "private": true,
+  "description": "Музыкальное лото: свои треки, карточки и пульт ведущего.",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  }
+}

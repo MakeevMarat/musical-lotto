@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Музыкальное лото</title>
+  <meta name="description" content="Музыкальное лото из ваших треков: карточки, печать и пульт ведущего.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231f6b45'/%3E%3Cpolygon points='32,10 50,34 14,34' fill='%23f4f7f2'/%3E%3Cpolygon points='32,22 48,44 16,44' fill='%23c62828'/%3E%3Crect x='28' y='44' width='8' height='10' fill='%23c6a15b'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <div class="app">
+    <header class="app-header">
+      <div>
+        <p class="eyebrow">Новогодняя партия</p>
+        <h1 class="title">Музыкальное<br>лото</h1>
+        <p class="lead">Загрузите свои треки, раздайте карточки и включите музыку. Кто первый закроет линию — кричит «Лото!».</p>
+      </div>
+      <div class="brand-stamp">Новый<br>год</div>
+    </header>
+
+    <nav class="steps" aria-label="Шаги">
+      <button type="button" class="step is-on" data-action="goto" data-target="tracks">
+        1. Треки <span id="badge-tracks" class="badge">0</span>
+      </button>
+      <button type="button" class="step" data-action="goto" data-target="cards">
+        2. Карточки <span id="badge-cards" class="badge">0</span>
+      </button>
+      <button type="button" class="step" data-action="goto" data-target="game">3. Ведущий</button>
+    </nav>
+
+    <main>
+      <section id="view-tracks" class="view">
+        <div id="dropzone" class="drop">
+          <div>
+            <p class="drop-title">Перетащите песни сюда</p>
+            <p>На карточку попадёт название из списка. Номер в начале файла уберём сами, остальное можно поправить.</p>
+          </div>
+          <button type="button" class="btn btn-primary" data-action="add">Выбрать файлы</button>
+          <p class="drop-note">MP3, WAV, OGG, M4A, FLAC</p>
+        </div>
+        <section class="yandex" aria-label="Яндекс Музыка">
+          <div>
+            <p class="drop-title">Яндекс Музыка</p>
+          </div>
+          <p id="yandex-status" class="fine">Проверяем доступ к Яндекс Музыке…</p>
+          <div id="yandex-login" class="yandex-login" hidden>
+            <p id="yandex-hint" class="note">Код уже в буфере. Когда откроется Яндекс, вставьте его и подтвердите вход.</p>
+            <p class="yandex-code-label">Код подтверждения</p>
+            <button type="button" id="yandex-code" class="yandex-code-value" data-action="yandex-copy" title="Скопировать код"></button>
+            <button type="button" id="yandex-open" class="btn btn-primary" data-action="yandex-open">Понятно, открыть Яндекс</button>
+          </div>
+          <div class="row-actions">
+            <button type="button" id="yandex-login-btn" class="btn btn-primary" data-action="yandex-login">Войти в Яндекс Музыку</button>
+            <button type="button" id="yandex-forget" class="btn btn-ghost" data-action="yandex-forget" hidden>Забыть доступ</button>
+          </div>
+          <details id="yandex-manual" class="yandex-manual" hidden>
+            <summary>Вставить токен вручную</summary>
+            <label>Токен
+              <input id="yandex-token" type="password" autocomplete="off" spellcheck="false" placeholder="access_token">
+            </label>
+            <button type="button" class="btn" data-action="yandex-token">Сохранить доступ</button>
+          </details>
+          <div id="yandex-playlist" hidden>
+            <p>Песни из плейлиста появятся в общем списке.</p>
+            <label>Ссылка на плейлист
+              <input id="yandex-url" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://music.yandex.ru/users/…/playlists/…">
+            </label>
+            <button type="button" id="yandex-import" class="btn btn-primary" data-action="yandex-import">Добавить плейлист</button>
+          </div>
+        </section>
+        <div id="library-tools" class="row-actions" hidden>
+          <button type="button" class="btn" data-action="add">Добавить ещё</button>
+          <button type="button" class="btn" data-action="sort">По алфавиту</button>
+          <button type="button" class="btn btn-ghost" data-action="clear">Очистить</button>
+          <label class="search">Найти
+            <input id="track-search" type="search" placeholder="Название" autocomplete="off">
+          </label>
+        </div>
+        <p id="boot-line" class="fine library-foot">Открываем сохранённые треки…</p>
+        <p id="track-stats" class="meta"></p>
+        <ul id="track-list" class="tracks"></ul>
+        <p class="fine library-foot">Треки и партия хранятся на сервере. С другого устройства откройте тот же адрес.</p>
+      </section>
+
+      <section id="view-cards" class="view" hidden>
+        <div class="delivery" role="group" aria-label="Какие карточки раздавать">
+          <button type="button" id="delivery-paper" class="delivery-opt is-on" data-action="delivery" data-mode="paper" aria-pressed="true">
+            <span class="delivery-no">1</span>
+            <span><strong>Бумажные</strong><small>Печать и ножницы</small></span>
+          </button>
+          <button type="button" id="delivery-phone" class="delivery-opt" data-action="delivery" data-mode="phone" aria-pressed="false">
+            <span class="delivery-no">2</span>
+            <span><strong>На телефоне</strong><small>Один QR, каждый сканирует по очереди</small></span>
+          </button>
+        </div>
+        <form id="settings-form" class="settings" autocomplete="off">
+          <label>Сетка
+            <select id="set-size">
+              <option value="3">3×3</option>
+              <option value="4">4×4</option>
+              <option value="5">5×5</option>
+              <option value="6">6×6</option>
+            </select>
+          </label>
+          <label>Карточек
+            <input id="set-count" type="number" min="1" max="80" value="8">
+          </label>
+          <label>Победа
+            <select id="set-win">
+              <option value="any">Любая линия</option>
+              <option value="row">Только ряд</option>
+              <option value="rowcol">Ряд или столбец</option>
+              <option value="full">Вся карточка</option>
+            </select>
+          </label>
+          <label>Длительность
+            <select id="set-clip">
+              <option value="10">10 секунд</option>
+              <option value="15">15 секунд</option>
+              <option value="20">20 секунд</option>
+              <option value="30">30 секунд</option>
+              <option value="45">45 секунд</option>
+              <option value="60">60 секунд</option>
+              <option value="0">Без времени</option>
+            </select>
+          </label>
+          <label>Проверка
+            <select id="set-mark">
+              <option value="10">10 секунд</option>
+              <option value="15">15 секунд</option>
+              <option value="20">20 секунд</option>
+              <option value="30">30 секунд</option>
+              <option value="45">45 секунд</option>
+              <option value="60">60 секунд</option>
+              <option value="0">Без времени</option>
+            </select>
+          </label>
+          <label class="check"><input id="set-free" type="checkbox"> Джокер в центре</label>
+          <label class="check"><input id="set-only" type="checkbox" checked> Крутить только треки с карточек</label>
+        </form>
+        <p id="card-hint" class="hint"></p>
+        <div class="row-actions">
+          <button type="button" id="btn-generate" class="btn btn-primary" data-action="generate">Собрать карточки</button>
+          <button type="button" class="btn" data-action="print">Печать</button>
+        </div>
+        <p id="paper-note" class="fine library-foot">В окне печати включите фоновые рисунки, если джокер нужен цветным. Слова на карточках печатаются и без этого.</p>
+        <section id="phone-desk" class="phone-desk" hidden>
+          <div class="qr-card">
+            <div id="qr-cards" class="qr-box" role="img" aria-label="QR-код для телефонов"></div>
+            <div>
+              <p class="eyebrow">Раздача</p>
+              <h2>Один код на всех</h2>
+              <p>Каждый гость по очереди наводит камеру. Первому достаётся случайная карточка, следующему — другая. Тот же телефон всегда получает тот же номер, даже после перезапуска. Не открывайте ссылку на компьютере ведущего: она заберёт одну карточку.</p>
+              <p id="claim-line" class="meta"></p>
+              <p id="join-url" class="fine"></p>
+              <p class="fine">Ссылка защищена. Если телефон не пускает на страницу, скачайте <a href="/ca.crt">сертификат ведущего</a> и подтвердите его один раз.</p>
+              <label id="join-host-label" class="join-host">Адрес в коде
+                <select id="join-host"></select>
+              </label>
+              <p id="join-warn" class="note" hidden></p>
+              <ol id="claim-list" class="claim-list"></ol>
+            </div>
+          </div>
+        </section>
+        <p id="card-meta" class="meta"></p>
+        <p id="card-warning" class="note" hidden></p>
+        <div id="card-preview" class="preview"></div>
+      </section>
+
+      <section id="view-game" class="view" hidden>
+        <div id="game-empty" class="gate">
+          <h2>Партия ещё не собрана</h2>
+          <p>Сначала загрузите треки и соберите карточки. Здесь появится пульт: музыка, порядок треков и проверка крика «Лото!».</p>
+          <button type="button" class="btn btn-primary" data-action="goto" data-target="cards">К карточкам</button>
+        </div>
+
+        <div id="game-gate" class="gate" hidden>
+          <p class="eyebrow">Партия <span id="gate-party"></span></p>
+          <h2 id="gate-count"></h2>
+          <p id="gate-lead">Распечатайте карточки до старта. Вести можно самому или отдать мешок автоведущему.</p>
+          <div id="gate-phone" class="gate-phone" hidden>
+            <div id="qr-gate" class="qr-box" role="img" aria-label="QR-код для телефонов"></div>
+            <p id="gate-claim" class="fine"></p>
+          </div>
+          <div class="row-actions">
+            <button type="button" class="btn" data-action="start" data-mode="manual">Вести самому</button>
+            <button type="button" class="btn btn-primary" data-action="start" data-mode="auto" data-pace="auto">Автоматически</button>
+            <button type="button" class="btn" data-action="start" data-mode="auto" data-pace="turns">По очереди</button>
+            <button type="button" class="btn" data-action="print">Печать</button>
+            <button type="button" class="btn" data-action="goto" data-target="cards">К карточкам</button>
+          </div>
+        </div>
+
+        <div id="game-live" hidden>
+          <div class="stage">
+            <div class="deck">
+              <div id="bag-show" class="bag-show" hidden>
+                <div class="bag" aria-hidden="true"></div>
+                <div id="barrel" class="barrel" hidden><span id="barrel-no"></span></div>
+                <p id="bag-line" class="bag-line"></p>
+              </div>
+              <div id="lotto-call-wrap" class="lotto-call" hidden>
+                <button type="button" id="lotto-call" class="btn btn-lotto" data-action="lotto-open">Лото!</button>
+                <form id="lotto-form" class="lotto-form" hidden>
+                  <label>Номер билета
+                    <input id="lotto-num" type="number" min="1" inputmode="numeric" placeholder="№" aria-label="Номер билета">
+                  </label>
+                  <button type="submit" class="btn btn-primary">Проверить билет</button>
+                </form>
+                <p id="lotto-miss" class="lotto-miss" hidden></p>
+                <p id="turn-line" class="fine"></p>
+                <button type="button" id="draw-barrel" class="btn btn-primary" data-action="draw-barrel" hidden>Достать бочонок</button>
+              </div>
+              <div id="lotto-results" class="lotto-results" hidden></div>
+              <div id="board" class="board" aria-label="Номера песен"></div>
+              <div id="vinyl" class="vinyl" aria-hidden="true"><span>ЛОТО</span></div>
+              <p id="counter" class="counter">Колода ждёт</p>
+              <p id="deck-left" class="fine"></p>
+              <h2 id="hall-title" class="hall-title"></h2>
+              <p id="game-status" class="status" aria-live="polite"></p>
+              <div class="transport">
+                <button type="button" id="play-btn" class="btn" data-action="toggle-play">Играть</button>
+                <button type="button" id="next-btn" class="btn btn-primary" data-action="next">Первый трек</button>
+                <button type="button" id="undo-btn" class="btn" data-action="undo">Отменить трек</button>
+              </div>
+              <div id="seek" class="seek" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Место в треке">
+                <span id="seek-bar"></span>
+              </div>
+              <div class="time"><span id="time-now">0:00</span><span id="time-dur">0:00</span></div>
+              <label class="vol">Громкость
+                <input id="volume" type="range" min="0" max="1" step="0.05" value="1">
+              </label>
+              <div class="transport">
+                <button type="button" id="switch-auto" class="btn" data-action="start" data-mode="auto" data-pace="auto">Автоматически</button>
+                <button type="button" id="switch-turns" class="btn" data-action="start" data-mode="auto" data-pace="turns">По очереди</button>
+                <button type="button" id="hall-btn" class="btn" data-action="hall">Режим зала</button>
+                <button type="button" id="hall-reveal" class="btn" data-action="hall-reveal" hidden>Показать название</button>
+              </div>
+              <p id="deck-hint" class="fine">На поле только номера, названия остаются у ведущего. 30 секунд середины, затем 30 секунд на отметку. Пробел — пауза, стрелка вправо — следующий номер.</p>
+              <div id="hall-join" class="hall-join" hidden>
+                <div id="qr-hall" class="qr-box" role="img" aria-label="QR-код для телефонов"></div>
+                <p id="hall-claim" class="fine">Наведите камеру, чтобы получить карточку</p>
+              </div>
+            </div>
+
+            <aside class="host-panel">
+              <section>
+                <p id="host-kicker" class="eyebrow">Пульт</p>
+                <h2 id="host-title">Колода ещё не включена</h2>
+                <p id="rule-line" class="fine"></p>
+              </section>
+              <section class="spoil">
+                <h3>Кто ближе</h3>
+                <ol id="leaders" class="leaders"></ol>
+              </section>
+              <section class="spoil">
+                <h3>Проверка карточки</h3>
+                <form id="check-form" class="check-form">
+                  <input id="check-num" type="number" min="1" placeholder="№" aria-label="Номер карточки">
+                  <button type="submit" class="btn btn-primary">Проверить</button>
+                </form>
+                <div id="inspect" class="inspect"></div>
+              </section>
+              <section>
+                <h3>Уже звучали</h3>
+                <ol id="played-list" class="played"></ol>
+              </section>
+              <button type="button" class="btn btn-ghost" data-action="restart">Перемешать колоду</button>
+            </aside>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="print-root" aria-hidden="true"></div>
+  <div id="salute" class="salute" hidden>
+    <canvas id="salute-canvas" aria-hidden="true"></canvas>
+    <div class="salute-card"><p>Лото!<span id="salute-no"></span></p></div>
+  </div>
+  <div id="toast" class="toast" hidden role="status"></div>
+  <input id="file-input" type="file" accept="audio/*,.mp3,.wav,.ogg,.m4a,.aac,.flac,.webm,.opus" multiple hidden>
+  <audio id="player" preload="auto"></audio>
+  <noscript>Нужен JavaScript: карточки собираются в браузере.</noscript>
+  <script src="js/logic.js"></script>
+  <script src="js/qrcode.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
